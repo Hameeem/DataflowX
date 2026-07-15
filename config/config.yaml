@@ -1,0 +1,35 @@
+# DataFlowX pipeline configuration
+# Values here are defaults; secrets/environment-specific values come from .env
+
+pipeline:
+  name: "DataFlowX"
+  version: "1.0.0"
+
+paths:
+  raw_orders: "data/raw/orders.csv"
+  raw_customers: "data/raw/customers.csv"
+  raw_products: "data/raw/products.csv"
+  raw_payments: "data/raw/payments.csv"
+  raw_inventory: "data/raw/inventory.json"
+  processed_dir: "data/processed"
+  reports_dir: "reports"
+  logs_dir: "logs"
+
+validation:
+  required_order_columns: ["order_id", "customer_id", "product_id", "order_date", "quantity", "unit_price"]
+  required_customer_columns: ["customer_id", "first_name", "last_name", "email", "country", "signup_date"]
+  required_product_columns: ["product_id", "product_name", "category", "unit_price"]
+  required_payment_columns: ["payment_id", "order_id", "payment_method", "amount", "payment_date"]
+  max_allowed_null_pct: 0.05      # reject a batch if >5% nulls in a critical column
+  min_valid_price: 0.01
+  future_date_tolerance_days: 1
+
+quality_thresholds:
+  duplicate_id_action: "drop_keep_first"
+  negative_price_action: "reject_row"
+  invalid_date_action: "reject_row"
+  missing_customer_id_action: "reject_row"
+
+exchange_rate:
+  target_currencies: ["EUR", "GBP", "INR", "JPY"]
+  cache_ttl_hours: 12

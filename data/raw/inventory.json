@@ -1,0 +1,362 @@
+[
+  {
+    "product_id": "PROD0001",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 206,
+    "last_restocked": "2026-06-28"
+  },
+  {
+    "product_id": "PROD0002",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 225,
+    "last_restocked": "2026-05-30"
+  },
+  {
+    "product_id": "PROD0003",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 86,
+    "last_restocked": "2026-04-20"
+  },
+  {
+    "product_id": "PROD0004",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 297,
+    "last_restocked": "2026-06-26"
+  },
+  {
+    "product_id": "PROD0005",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 453,
+    "last_restocked": "2026-06-26"
+  },
+  {
+    "product_id": "PROD0006",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 446,
+    "last_restocked": "2026-05-06"
+  },
+  {
+    "product_id": "PROD0007",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 41,
+    "last_restocked": "2026-06-18"
+  },
+  {
+    "product_id": "PROD0008",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 160,
+    "last_restocked": "2026-05-05"
+  },
+  {
+    "product_id": "PROD0009",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 327,
+    "last_restocked": "2026-07-01"
+  },
+  {
+    "product_id": "PROD0010",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 402,
+    "last_restocked": "2026-04-24"
+  },
+  {
+    "product_id": "PROD0011",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 362,
+    "last_restocked": "2026-05-20"
+  },
+  {
+    "product_id": "PROD0012",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 58,
+    "last_restocked": "2026-07-05"
+  },
+  {
+    "product_id": "PROD0013",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 53,
+    "last_restocked": "2026-04-30"
+  },
+  {
+    "product_id": "PROD0014",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 225,
+    "last_restocked": "2026-05-21"
+  },
+  {
+    "product_id": "PROD0015",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 180,
+    "last_restocked": "2026-05-12"
+  },
+  {
+    "product_id": "PROD0016",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 263,
+    "last_restocked": "2026-04-13"
+  },
+  {
+    "product_id": "PROD0017",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 191,
+    "last_restocked": "2026-04-15"
+  },
+  {
+    "product_id": "PROD0018",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 400,
+    "last_restocked": "2026-05-26"
+  },
+  {
+    "product_id": "PROD0019",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 308,
+    "last_restocked": "2026-05-02"
+  },
+  {
+    "product_id": "PROD0020",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 188,
+    "last_restocked": "2026-07-09"
+  },
+  {
+    "product_id": "PROD0021",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 189,
+    "last_restocked": "2026-05-14"
+  },
+  {
+    "product_id": "PROD0022",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 388,
+    "last_restocked": "2026-04-13"
+  },
+  {
+    "product_id": "PROD0023",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 462,
+    "last_restocked": "2026-07-03"
+  },
+  {
+    "product_id": "PROD0024",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 284,
+    "last_restocked": "2026-06-25"
+  },
+  {
+    "product_id": "PROD0025",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 436,
+    "last_restocked": "2026-06-08"
+  },
+  {
+    "product_id": "PROD0026",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 78,
+    "last_restocked": "2026-06-21"
+  },
+  {
+    "product_id": "PROD0027",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 86,
+    "last_restocked": "2026-04-23"
+  },
+  {
+    "product_id": "PROD0028",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 21,
+    "last_restocked": "2026-05-06"
+  },
+  {
+    "product_id": "PROD0029",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 152,
+    "last_restocked": "2026-06-24"
+  },
+  {
+    "product_id": "PROD0030",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 368,
+    "last_restocked": "2026-06-12"
+  },
+  {
+    "product_id": "PROD0031",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 142,
+    "last_restocked": "2026-04-23"
+  },
+  {
+    "product_id": "PROD0032",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 87,
+    "last_restocked": "2026-06-13"
+  },
+  {
+    "product_id": "PROD0033",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 455,
+    "last_restocked": "2026-05-21"
+  },
+  {
+    "product_id": "PROD0034",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 486,
+    "last_restocked": "2026-04-11"
+  },
+  {
+    "product_id": "PROD0035",
+    "warehouse": "WH-EAST",
+    "stock_quantity": -4,
+    "last_restocked": "2026-04-18"
+  },
+  {
+    "product_id": "PROD0036",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 386,
+    "last_restocked": "2026-05-04"
+  },
+  {
+    "product_id": "PROD0037",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 1,
+    "last_restocked": "2026-06-25"
+  },
+  {
+    "product_id": "PROD0038",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 249,
+    "last_restocked": "2026-05-30"
+  },
+  {
+    "product_id": "PROD0039",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 273,
+    "last_restocked": "2026-06-15"
+  },
+  {
+    "product_id": "PROD0040",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 306,
+    "last_restocked": "2026-05-28"
+  },
+  {
+    "product_id": "PROD0041",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 116,
+    "last_restocked": "2026-04-21"
+  },
+  {
+    "product_id": "PROD0042",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 296,
+    "last_restocked": "2026-05-06"
+  },
+  {
+    "product_id": "PROD0043",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 238,
+    "last_restocked": "2026-05-08"
+  },
+  {
+    "product_id": "PROD0044",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 204,
+    "last_restocked": "2026-04-15"
+  },
+  {
+    "product_id": "PROD0045",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 35,
+    "last_restocked": "2026-05-18"
+  },
+  {
+    "product_id": "PROD0046",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 302,
+    "last_restocked": "2026-06-21"
+  },
+  {
+    "product_id": "PROD0047",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 120,
+    "last_restocked": "2026-05-22"
+  },
+  {
+    "product_id": "PROD0048",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 137,
+    "last_restocked": "2026-04-20"
+  },
+  {
+    "product_id": "PROD0049",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 316,
+    "last_restocked": "2026-07-01"
+  },
+  {
+    "product_id": "PROD0050",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 414,
+    "last_restocked": "2026-06-03"
+  },
+  {
+    "product_id": "PROD0051",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 20,
+    "last_restocked": "2026-04-12"
+  },
+  {
+    "product_id": "PROD0052",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 70,
+    "last_restocked": "2026-05-27"
+  },
+  {
+    "product_id": "PROD0053",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 329,
+    "last_restocked": "2026-05-02"
+  },
+  {
+    "product_id": "PROD0054",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 13,
+    "last_restocked": "2026-04-23"
+  },
+  {
+    "product_id": "PROD0055",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 432,
+    "last_restocked": "2026-05-19"
+  },
+  {
+    "product_id": "PROD0056",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 336,
+    "last_restocked": "2026-06-05"
+  },
+  {
+    "product_id": "PROD0057",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 424,
+    "last_restocked": "2026-05-02"
+  },
+  {
+    "product_id": "PROD0058",
+    "warehouse": "WH-CENTRAL",
+    "stock_quantity": 147,
+    "last_restocked": "2026-05-18"
+  },
+  {
+    "product_id": "PROD0059",
+    "warehouse": "WH-WEST",
+    "stock_quantity": 466,
+    "last_restocked": "2026-06-09"
+  },
+  {
+    "product_id": "PROD0060",
+    "warehouse": "WH-EAST",
+    "stock_quantity": 20,
+    "last_restocked": "2026-04-18"
+  }
+]
