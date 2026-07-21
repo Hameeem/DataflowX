@@ -28,13 +28,19 @@ class Settings:
     POSTGRES_DB = os.getenv("POSTGRES_DB", "dataflowx")
     POSTGRES_USER = os.getenv("POSTGRES_USER", "dataflowx_user")
     POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "change_me")
+    # Leave unset for local Docker Postgres. Set to "require" for Neon
+    # (and most other free managed Postgres hosts, which mandate SSL).
+    POSTGRES_SSLMODE = os.getenv("POSTGRES_SSLMODE", "")
 
     @property
     def database_url(self) -> str:
-        return (
+        url = (
             f"postgresql+psycopg2://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
             f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
+        if self.POSTGRES_SSLMODE:
+            url += f"?sslmode={self.POSTGRES_SSLMODE}"
+        return url
 
     # --- Exchange rate API ---
     EXCHANGE_RATE_API_KEY = os.getenv("EXCHANGE_RATE_API_KEY", "")

@@ -1,0 +1,18 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.dashboard.txt .
+RUN pip install --no-cache-dir -r requirements.dashboard.txt
+
+# Only copy what the dashboard actually needs to run
+COPY src/dashboard.py src/config.py src/__init__.py src/
+COPY templates/ templates/
+COPY config/ config/
+
+# Render sets $PORT at runtime; gunicorn binds to it
+CMD gunicorn -b 0.0.0.0:$PORT src.dashboard:app
