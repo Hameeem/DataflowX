@@ -1,144 +1,106 @@
-# DataFlowX
-https://dataflowx-dashboard.onrender.com/
-**End-to-End Automated ETL & Analytics Platform for E-Commerce Data**
+# DataflowX 2.0 🚀
+**Universal Browser-Native ETL & Predictive Analytics Platform**
 
-DataFlowX is a production-patterned data pipeline that ingests raw e-commerce
-data from five heterogeneous sources (CSV, JSON, and a live REST API),
-validates and cleans it against configurable business rules, transforms it
-into a star-schema analytics model, and loads it into PostgreSQL for BI
-consumption — orchestrated by Apache Airflow and containerized with Docker.
+[![GitHub Pages](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-4f61f6?style=for-the-badge&logo=github)](https://Hameeem.github.io/DataflowX)
+[![License](https://img.shields.io/badge/License-MIT-blue.style=for-the-badge)](LICENSE)
+[![React](https://img.shields.io/badge/Frontend-React%2018-61dafb?style=for-the-badge&logo=react)](https://reactjs.org)
+[![Vite](https://img.shields.io/badge/Bundler-Vite-646cff?style=for-the-badge&logo=vite)](https://vitejs.dev)
+[![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS-06b6d4?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
 
-It's built to be read, not just run: every module has inline commentary
-explaining *why* a design decision was made, not just what the code does.
+DataflowX 2.0 is a production-grade, zero-backend, client-side **ETL (Extract, Transform, Load), Data Cleaning, BI Analytics, and Predictive Machine Learning Studio** deployed live on **GitHub Pages**.
+
+Upload any dataset (CSV, Excel `.xlsx`/`.xls`, TSV, or JSON). DataflowX validates quality health, cleans missing values and outliers, auto-generates interactive BI charts, and trains browser-native ML models — with 100% data privacy and zero server cost.
 
 ---
 
-## Architecture
+## 🌟 Key Features
 
-```
- Orders CSV ─┐
- Customers CSV ─┤
- Products CSV ──┼──▶ EXTRACT ──▶ VALIDATE ──▶ CLEAN ──▶ TRANSFORM ──▶ LOAD ──▶ PostgreSQL ──▶ Power BI
- Payments CSV ──┤        │            │           │            │
- Inventory JSON ┘        │            │           │            └─ enrich with live
-                          │            │           └─ drop dupes,      exchange rates
-                          │            │              reject invalid
-                          │            └─ generate JSON validation report
-                          └─ read raw files, log row counts
+### 1. 📥 Universal File Ingestion
+- **Formats**: Drag-and-drop support for CSV, Excel (`.xlsx`, `.xls`), TSV, and JSON datasets.
+- **Multi-Sheet Workbooks**: Native sheet selector for multi-sheet Excel files.
+- **1-Click Test Drive**: Pre-loaded benchmark datasets (E-Commerce Dirty Dataset, Customer Churn ML Benchmark, Housing Price Regression).
 
- Orchestrated by: Airflow DAG (dags/dataflowx_dag.py)
- Runs in: Docker containers (docker-compose.yml)
-```
+### 2. 🧹 Automated ETL & Data Quality Engine
+- **Quality Score & Issue Audit**: Auto-calculates data health (0-100%) based on completeness, uniqueness, and validity.
+- **Missing Value Imputation**: Impute missing values via Mean, Median, Mode, Constant fill, or Row drop.
+- **Outlier Cleaning**: Detects IQR / Z-Score outliers and applies Winsorization or Trimming.
+- **Data Normalization**: Standardizes ISO dates (`YYYY-MM-DD`), strips currency symbols (`$`, `€`), trims whitespace, and converts negative price/quantity anomalies.
+- **Star Schema Generator**: Auto-splits flat raw tables into `fact_analytics` and `dimension` lookup tables with surrogate keys.
 
-See `docs/architecture.md` for the full breakdown and `docs/er_diagram.md`
-for the database schema diagram.
+### 3. 📊 BI Analytics & Visualization Studio
+- **Dynamic Chart Generator**: Interactive Bar, Line, Area, Scatter, and Donut/Pie charts via Chart.js.
+- **Automated Insights Engine**: Auto-discovers top driver categories, distribution skewness, and statistical correlations.
 
-## Tech Stack
+### 4. 🤖 Predictive Machine Learning Suite
+- **Supervised Regression & Classification**:
+  - *Regression*: Fits Multiple Linear Regression models, computing $R^2$, MAE, RMSE, and feature importance.
+  - *Classification*: Fits Logistic & Decision Classifiers with Accuracy %, Precision %, Recall %, F1-score, and Confusion Matrix.
+- **Interactive What-If Scenario Simulator**: Adjust feature input sliders to test real-time model predictions.
+- **Unsupervised K-Means Customer Clustering**: Segments data into optimal customer clusters ($k=2 \dots 5$) with segment profiles.
+- **Exponential Time-Series Forecasting**: Projects future trends over 6-month horizons.
 
-| Layer | Technology |
-|---|---|
-| Language | Python 3.11 |
-| Data processing | pandas, numpy |
-| Database | PostgreSQL 16 |
-| ORM | SQLAlchemy 2.0 |
-| Orchestration | Apache Airflow |
-| Containerization | Docker, Docker Compose |
-| External API | ExchangeRate-API (live currency conversion) |
-| Testing | pytest |
-| BI | Power BI |
+### 5. 💻 Export & Code Generation
+- **Cleaned Dataset Exporters**: Download cleaned data as CSV, Excel (`.xlsx`), or JSON.
+- **Executive PDF / Printable Summary**: One-click printable PDF report.
+- **Reproducible Python & SQL Scripts**: Generates runnable Python (`pandas` + `scikit-learn`) code and SQL DDL scripts that match your visual workflow.
 
-## Project Structure
+---
 
-```
-dataflowx/
-├── src/                    # All pipeline logic
-│   ├── extract.py          # Stage 1: read raw sources
-│   ├── validate.py         # Stage 2: detect data quality issues
-│   ├── clean.py             # Stage 3: drop/fix bad rows based on rules
-│   ├── transform.py        # Stage 4: build star schema + KPIs
-│   ├── load.py              # Stage 5: write to PostgreSQL
-│   ├── pipeline.py          # Orchestrates all 5 stages + run history
-│   ├── exchange_rate_api.py # External API client with retry/fallback
-│   ├── config.py            # Central settings (env + yaml)
-│   ├── logger.py            # Structured logging setup
-│   └── db/                  # SQLAlchemy models + session
-├── dags/dataflowx_dag.py   # Airflow DAG definition
-├── sql/init_schema.sql     # DDL: tables, constraints, indexes, views
-├── config/config.yaml      # Business rules / thresholds (no hardcoded logic)
-├── data/raw/                # Sample source data (intentionally includes dirty rows)
-├── tests/                   # pytest suite (19 unit tests + DB-gated integration tests)
-├── reports/                  # Generated validation/KPI reports (JSON, per run)
-├── docs/                    # Architecture, ER diagram, resume bullets, interview prep
-├── Learning_Notes/           # Beginner-friendly explainer for every component
-├── docker-compose.yml
-├── Dockerfile
-└── requirements.txt
-```
+## 🌐 Live GitHub Pages Deployment
 
-## Quickstart
+The application is deployed live via GitHub Actions:
+👉 **[https://Hameeem.github.io/DataflowX](https://Hameeem.github.io/DataflowX)**
+
+### Automated CI/CD Deployment Workflow
+DataflowX uses `.github/workflows/deploy.yml` to automatically compile the Vite application and deploy static bundle output to the `gh-pages` branch on every push to `main` or `master`.
+
+---
+
+## 💻 Local Development Setup
 
 ```bash
-git clone <your-repo-url> dataflowx && cd dataflowx
-cp .env.example .env          # fill in DB credentials (defaults work for local Docker)
+# 1. Clone the repository
+git clone https://github.com/Hameeem/DataflowX.git
+cd DataflowX
 
-# Run everything (Postgres + pipeline) in Docker
+# 2. Install dependencies
+npm install
+
+# 3. Start local development server
+npm run dev
+
+# 4. Build production static bundle for GitHub Pages
+npm run build
+```
+
+---
+
+## 🏗️ Architecture
+
+```
+ Raw Datasets ──▶ [ File Parser ] ──▶ [ ETL Engine ] ──▶ [ Quality Audit ]
+ (CSV / XLSX / JSON)    (PapaParse / SheetJS)   (Type Profiling)    (Completeness & Outliers)
+                                                     │
+               ┌─────────────────────────────────────┼─────────────────────────────────────┐
+               ▼                                     ▼                                     ▼
+     [ BI Analytics Studio ]               [ Predictive ML Engine ]                [ Export & Code Gen ]
+     - Dynamic Chart.js Charts             - Linear/Logistic Regression           - Cleaned CSV / XLSX / JSON
+     - Summary Metrics                     - K-Means Customer Segmentation        - Python pandas + sklearn code
+     - Automated AI Insights               - Scenario Simulator & Forecasting     - SQL DDL & Analytics Views
+```
+
+---
+
+## 🐍 Legacy Python & Airflow Pipeline
+
+The original Python pipeline (`src/`, `dags/`, `sql/`) remains available in the repository for server-side PostgreSQL & Apache Airflow ETL workflows.
+
+To run the legacy Python pipeline:
+```bash
 docker-compose up --build
-
-# OR run locally against a Postgres you already have:
-pip install -r requirements.txt
-python -m src.pipeline
 ```
 
-After a successful run, check:
-- `reports/kpi_report_<timestamp>.json` — revenue, AOV, top products/customers
-- `reports/validation_report_<timestamp>.json` — every data quality issue found
-- PostgreSQL `analytics` schema — query `vw_top_products`, `vw_monthly_sales`, etc.
+---
 
-## Running Tests
-
-```bash
-pip install -r requirements.txt
-pytest tests/ -v                              # 19 unit tests, no DB required
-
-# Integration tests against a live Postgres:
-docker-compose up -d postgres
-DATAFLOWX_TEST_DB=1 pytest tests/test_load.py -v
-```
-
-## Data Quality
-
-The pipeline doesn't trust its inputs. The sample data in `data/raw/`
-intentionally contains: duplicate customer IDs, null/malformed emails,
-negative and missing product prices, orders with null customer IDs and
-future-dated timestamps, negative order quantities, negative payment
-amounts, orphaned payment→order references, and negative inventory stock.
-
-Every one of these is caught by `src/validate.py`, logged, and either
-cleaned or rejected by `src/clean.py` — with full auditability via the
-JSON reports written to `reports/` on every run. See `tests/test_validate.py`
-and `tests/test_clean.py` for proof.
-
-## Power BI Dashboard
-
-The `analytics` schema exposes purpose-built views (`vw_revenue_by_country`,
-`vw_top_products`, `vw_monthly_sales`, `vw_top_customers`) designed to be
-connected to directly from Power BI's PostgreSQL connector — no DAX
-transformation logic needed for the base KPIs. See `docs/powerbi_dashboard.md`
-for the connection steps, suggested visuals, and DAX measures for derived
-metrics (MoM growth, customer LTV tiers).
-
-## Future Improvements
-
-- Incremental loads (CDC / watermark-based) instead of full refresh
-- Great Expectations for declarative data quality rules instead of hand-rolled checks
-- dbt for the transformation layer (SQL-based, testable, version-controlled models)
-- Slack/email alerting on pipeline failure via Airflow callbacks
-- S3/GCS as a landing zone between extract and validate (currently local filesystem)
-- CI pipeline (GitHub Actions) running pytest + linting on every push
-
-## Author Notes
-
-Built as a portfolio project to demonstrate production ETL patterns for
-Data Engineering internship applications: schema design, data validation,
-retry/error handling, orchestration, containerization, and testing.
-See `docs/interview_prep.md` and `docs/resume_bullets.md`.
+## 📄 License
+MIT License. Free to use, modify, and distribute for portfolio and enterprise projects.
