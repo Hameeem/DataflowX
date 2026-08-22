@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Brain, Sparkles, Play, Target, Gauge, Sliders, CheckCircle2, TrendingUp, Users, Cpu, ArrowRight } from 'lucide-react';
-import { trainPredictiveModel, runKMeansClustering, generateTimeSeriesForecast } from '../services/mlEngine';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Brain, Sparkles, Play, Target, Gauge, Sliders, CheckCircle2, TrendingUp, Users, Cpu, ArrowRight, Layers } from 'lucide-react';
+import { trainPredictiveModel, runKMeansClustering, generateTimeSeriesForecast, decomposeTimeSeries } from '../services/mlEngine';
+import { Line } from 'react-chartjs-2';
 
 export default function PredictiveStudio({ dataState }) {
   const data = dataState.cleanedData || dataState.data || [];
@@ -8,6 +9,7 @@ export default function PredictiveStudio({ dataState }) {
   const profiles = dataState.profiles || {};
 
   const numericCols = columns.filter(c => profiles[c]?.type === 'numeric');
+  const dateCols = columns.filter(c => profiles[c]?.type === 'datetime' || c.toLowerCase().includes('date') || c.toLowerCase().includes('month'));
 
   // ML State
   const [targetCol, setTargetCol] = useState(numericCols[0] || columns[0] || '');
@@ -23,13 +25,13 @@ export default function PredictiveStudio({ dataState }) {
   const [simulatorInputs, setSimulatorInputs] = useState({});
   const [simulatedPrediction, setSimulatedPrediction] = useState(null);
 
-  // Clustering State
-  const [activeTab, setActiveTab] = useState('supervised'); // 'supervised', 'clustering', 'forecasting'
+  // Active Sub-Tab State
+  const [activeTab, setActiveTab] = useState('supervised'); // 'supervised', 'decomposition', 'clustering', 'forecasting'
   const [clusterK, setClusterK] = useState(3);
   const [clusteringResult, setClusteringResult] = useState(null);
 
   // Time-Series Forecast State
-  const [dateCol, setDateCol] = useState(columns.find(c => profiles[c]?.type === 'datetime') || '');
+  const [dateCol, setDateCol] = useState(dateCols[0] || columns[0] || '');
   const [forecastValCol, setForecastValCol] = useState(numericCols[0] || '');
   const [forecastResult, setForecastResult] = useState(null);
 
@@ -47,7 +49,6 @@ export default function PredictiveStudio({ dataState }) {
       const trained = trainPredictiveModel(data, targetCol, selectedFeatures);
       setModelResult(trained);
 
-      // Initialize simulator inputs with average feature values
       const initialSim = {};
       trained.featureNames.forEach(f => {
         initialSim[f] = 0;
@@ -92,6 +93,56 @@ export default function PredictiveStudio({ dataState }) {
     setForecastResult(res);
   };
 
+  // Time-Series Decomposition Data
+  const decompositionData = useMemo(() => {
+    return decomposeTimeSeries(data, dateCol, forecastValCol);
+  }, [data, dateCol, forecastValCol]);
+
+  const decompositionChartConfig = useMemo(() => {
+    if (!decompositionData) return null;
+    return {
+      labels: decompositionData.labels,
+      datasets: [
+        {
+          label: 'Actual Data',
+          data: decompositionData.actual,
+          borderColor: 'rgba(79, 97, 246, 0.8)',
+          backgroundColor: 'rgba(79, 97, 246, 0.1)',
+          borderWidth: 2,
+          fill: true
+        },
+        {
+          label: 'Estimated Trend Line',
+          data: decompositionData.trendLine,
+          borderColor: 'rgba(16, 185, 129, 1)',
+          borderWidth: 2.5,
+          borderDash: [4, 4],
+          fill: false
+        },
+        {
+          label: 'Seasonal Pattern',
+          data: decompositionData.seasonalComponent,
+          borderColor: 'rgba(245, 158, 11, 1)',
+          borderWidth: 2,
+          fill: false
+        }
+      ]
+    };
+  }, [decompositionData]);
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#cbd5e1', font: { family: 'Inter', size: 12 } } },
+      tooltip: { backgroundColor: '#0f172a', titleColor: '#f8fafc', bodyColor: '#cbd5e1' }
+    },
+    scales: {
+      x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51, 65, 85, 0.3)' } },
+      y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51, 65, 85, 0.3)' } }
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
       
@@ -102,18 +153,26 @@ export default function PredictiveStudio({ dataState }) {
             <Brain className="w-6 h-6 text-purple-400" />
             <span>Browser Predictive Machine Learning Studio</span>
           </h1>
-          <p className="text-xs text-slate-400">Train regression, classification, and clustering models right in your browser.</p>
+          <p className="text-xs text-slate-400">Train regression, classification, time-series decomposition, and clustering models in browser memory.</p>
         </div>
 
         {/* Tab Selector */}
-        <div className="flex items-center space-x-1 bg-slate-900 p-1 rounded-xl border border-slate-800 mt-3 sm:mt-0">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 mt-3 sm:mt-0">
           <button
             onClick={() => setActiveTab('supervised')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === 'supervised' ? 'bg-purple-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Predictive Models
+            Predictive ML
+          </button>
+          <button
+            onClick={() => setActiveTab('decomposition')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              activeTab === 'decomposition' ? 'bg-purple-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Trend Decomposition
           </button>
           <button
             onClick={() => { setActiveTab('clustering'); handleRunClustering(); }}
@@ -129,7 +188,7 @@ export default function PredictiveStudio({ dataState }) {
               activeTab === 'forecasting' ? 'bg-purple-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Time-Series Forecast
+            Trajectory Forecast
           </button>
         </div>
       </div>
@@ -137,14 +196,12 @@ export default function PredictiveStudio({ dataState }) {
       {activeTab === 'supervised' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
-          {/* Left Column: Target & Features Setup */}
           <div className="glass-panel p-6 rounded-2xl space-y-6 lg:col-span-1 border border-slate-800">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
               <Target className="w-4 h-4 text-purple-400" />
               <span>Model Configuration</span>
             </h3>
 
-            {/* Target Variable Selector */}
             <div className="space-y-2 text-xs">
               <label className="font-semibold text-slate-300">1. Target Variable (What to Predict)</label>
               <select
@@ -158,7 +215,6 @@ export default function PredictiveStudio({ dataState }) {
               </select>
             </div>
 
-            {/* Feature Columns Checkbox List */}
             <div className="space-y-2 text-xs">
               <label className="font-semibold text-slate-300">2. Predictor Features (Select Input Signals)</label>
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -193,9 +249,7 @@ export default function PredictiveStudio({ dataState }) {
             </button>
           </div>
 
-          {/* Right Column: Model Performance & What-If Simulator */}
           <div className="space-y-6 lg:col-span-2">
-            
             {mlError && (
               <div className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
                 ⚠️ {mlError}
@@ -204,7 +258,6 @@ export default function PredictiveStudio({ dataState }) {
 
             {modelResult && (
               <>
-                {/* Metrics Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="glass-panel p-5 rounded-2xl space-y-1 border border-slate-800">
                     <span className="text-xs text-slate-400 font-semibold uppercase">Model Architecture</span>
@@ -224,7 +277,7 @@ export default function PredictiveStudio({ dataState }) {
                       </div>
 
                       <div className="glass-panel p-5 rounded-2xl space-y-1 border border-slate-800">
-                        <span className="text-xs text-slate-400 font-semibold uppercase">Root Mean Sq Error (RMSE)</span>
+                        <span className="text-xs text-slate-400 font-semibold uppercase">RMSE Error Metric</span>
                         <div className="text-2xl font-extrabold text-amber-400 font-mono">
                           {modelResult.metrics.rmse}
                         </div>
@@ -249,7 +302,6 @@ export default function PredictiveStudio({ dataState }) {
                   )}
                 </div>
 
-                {/* Feature Importance Bar Chart */}
                 <div className="glass-panel p-6 rounded-2xl space-y-4 border border-slate-800">
                   <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
                     Top Predictor Features (Feature Importance)
@@ -273,7 +325,6 @@ export default function PredictiveStudio({ dataState }) {
                   </div>
                 </div>
 
-                {/* Interactive What-If Scenario Simulator */}
                 <div className="glass-panel p-6 rounded-2xl space-y-4 border border-purple-900/40 bg-purple-950/10">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
@@ -310,13 +361,53 @@ export default function PredictiveStudio({ dataState }) {
                 </div>
               </>
             )}
-
           </div>
-
         </div>
       )}
 
-      {/* Unsupervised K-Means Customer Clustering Tab */}
+      {/* Prophet-Style Time Series Decomposition Tab */}
+      {activeTab === 'decomposition' && (
+        <div className="space-y-6">
+          <div className="glass-panel p-6 rounded-2xl space-y-4 border border-slate-800">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono flex items-center space-x-2">
+                  <Layers className="w-4 h-4 text-emerald-400" />
+                  <span>Time-Series Trend Decomposition (Trend + Seasonality + Noise)</span>
+                </h3>
+                <p className="text-xs text-slate-400">Decomposes historical values into baseline trend lines and cyclical seasonal patterns.</p>
+              </div>
+
+              <div className="flex items-center space-x-2 text-xs">
+                <select
+                  value={dateCol}
+                  onChange={(e) => setDateCol(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-200"
+                >
+                  {columns.map(c => <option key={c} value={c}>Time: {c}</option>)}
+                </select>
+
+                <select
+                  value={forecastValCol}
+                  onChange={(e) => setForecastValCol(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-200"
+                >
+                  {numericCols.map(c => <option key={c} value={c}>Metric: {c}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {decompositionChartConfig ? (
+              <div className="h-80 w-full pt-2">
+                <Line data={decompositionChartConfig} options={chartOptions} />
+              </div>
+            ) : (
+              <div className="p-8 text-center text-xs text-slate-400">Requires a chronological date and numeric metric column.</div>
+            )}
+          </div>
+        </div>
+      )}
+
       {activeTab === 'clustering' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between glass-panel p-6 rounded-2xl border border-slate-800">
@@ -368,13 +459,12 @@ export default function PredictiveStudio({ dataState }) {
         </div>
       )}
 
-      {/* Time-Series Forecast Tab */}
       {activeTab === 'forecasting' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between glass-panel p-6 rounded-2xl border border-slate-800 gap-4">
             <div>
               <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-                Exponential Smoothing Time-Series Forecasting
+                Exponential Smoothing Trajectory Forecasting
               </h3>
               <p className="text-xs text-slate-400">Projects future trend points for metric streams over future periods.</p>
             </div>

@@ -32,7 +32,6 @@ export function inferColumnTypes(data, columns) {
           numericCount++;
         } else if (typeof val === 'string') {
           const trimmed = val.trim();
-          // Check if string can be coerced to number
           const cleanNum = trimmed.replace(/[$,€£%]/g, '');
           if (!isNaN(Number(cleanNum)) && cleanNum !== '') {
             numericCount++;
@@ -64,7 +63,6 @@ export function inferColumnTypes(data, columns) {
       }
     }
 
-    // Check if column is an ID column
     if (col.toLowerCase().includes('id') || col.toLowerCase().includes('code') || col.toLowerCase().includes('uuid')) {
       if (uniqueValues.size / Math.max(totalValid, 1) > 0.8) {
         inferredType = 'identifier';
@@ -96,7 +94,6 @@ export function analyzeDataQuality(data, columns, profiles) {
   let totalCells = data.length * columns.length;
   let totalNulls = 0;
 
-  // 1. Check Missing Values & Invalid Formats per Column
   columns.forEach(col => {
     const profile = profiles[col];
     totalNulls += profile.nullCount;
@@ -112,10 +109,8 @@ export function analyzeDataQuality(data, columns, profiles) {
       });
     }
 
-    // Negative numerical values check for price, quantity, amount
     if (profile.type === 'numeric') {
       let negativeCount = 0;
-      let zeroCount = 0;
       const numValues = [];
 
       data.forEach(row => {
@@ -123,7 +118,6 @@ export function analyzeDataQuality(data, columns, profiles) {
         if (!isNaN(val)) {
           numValues.push(val);
           if (val < 0) negativeCount++;
-          if (val === 0) zeroCount++;
         }
       });
 
@@ -138,7 +132,6 @@ export function analyzeDataQuality(data, columns, profiles) {
         });
       }
 
-      // Outlier check via IQR
       if (numValues.length >= 5) {
         const sorted = [...numValues].sort((a, b) => a - b);
         const q1 = stats.quantile(sorted, 0.25);
@@ -163,7 +156,6 @@ export function analyzeDataQuality(data, columns, profiles) {
     }
   });
 
-  // 2. Check Duplicate Rows
   const rowStrings = data.map(r => JSON.stringify(r));
   const uniqueRows = new Set(rowStrings);
   const duplicateCount = data.length - uniqueRows.size;
@@ -179,7 +171,6 @@ export function analyzeDataQuality(data, columns, profiles) {
     });
   }
 
-  // 3. Compute Weighted Quality Score
   const completenessScore = Math.max(0, 100 - (totalNulls / totalCells) * 100);
   const uniquenessScore = Math.max(0, 100 - (duplicateCount / data.length) * 100);
   const issuePenalty = Math.min(40, issues.filter(i => i.severity === 'high').length * 10 + issues.filter(i => i.severity === 'medium').length * 5);
@@ -199,10 +190,9 @@ export function analyzeDataQuality(data, columns, profiles) {
  * Execute automated cleaning steps based on user configuration
  */
 export function executeETLPipeline(data, columns, profiles, options) {
-  let cleanedData = data.map(row => ({ ...row })); // Clone data
+  let cleanedData = data.map(row => ({ ...row }));
   const auditLogs = [];
 
-  // Step 1: Remove Exact Duplicates
   if (options.removeDuplicates) {
     const initialLen = cleanedData.length;
     const seen = new Set();
@@ -211,19 +201,14 @@ export function executeETLPipeline(data, columns, profiles, options) {
         ? options.duplicateSubsetCols.map(c => row[c]).join('||')
         : JSON.stringify(row);
       
-      if (seen.has(rowKey)) {
-        return false;
-      }
+      if (seen.has(rowKey)) return false;
       seen.add(rowKey);
       return true;
     });
     const dropped = initialLen - cleanedData.length;
-    if (dropped > 0) {
-      auditLogs.push(`Removed ${dropped} duplicate record(s).`);
-    }
+    if (dropped > 0) auditLogs.push(`Removed ${dropped} duplicate record(s).`);
   }
 
-  // Step 2: Handle Missing Values
   columns.forEach(col => {
     const strategy = options.missingStrategies?.[col] || 'none';
     if (strategy === 'none') return;
@@ -269,12 +254,10 @@ export function executeETLPipeline(data, columns, profiles, options) {
     }
   });
 
-  // Step 3: Outlier Handling & Negative Value Fixes
   columns.forEach(col => {
     if (profiles[col].type === 'numeric') {
-      const outlierOption = options.outlierOptions?.[col]; // 'winsorize', 'trim', 'none'
+      const outlierOption = options.outlierOptions?.[col];
       
-      // Fix domain negatives if requested (e.g. prices/quantities)
       if (options.fixNegativeValues && (col.toLowerCase().includes('price') || col.toLowerCase().includes('qty') || col.toLowerCase().includes('amount') || col.toLowerCase().includes('total'))) {
         let negCount = 0;
         cleanedData.forEach(r => {
@@ -320,13 +303,10 @@ export function executeETLPipeline(data, columns, profiles, options) {
     }
   });
 
-  // Step 4: String & Date Standardization
   columns.forEach(col => {
     if (options.trimWhitespace && (profiles[col].type === 'text' || profiles[col].type === 'categorical' || profiles[col].type === 'email')) {
       cleanedData.forEach(r => {
-        if (typeof r[col] === 'string') {
-          r[col] = r[col].trim();
-        }
+        if (typeof r[col] === 'string') r[col] = r[col].trim();
       });
     }
 
@@ -335,7 +315,7 @@ export function executeETLPipeline(data, columns, profiles, options) {
         if (isPresent(r[col])) {
           const d = new Date(r[col]);
           if (!isNaN(d.getTime())) {
-            r[col] = d.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+            r[col] = d.toISOString().split('T')[0];
           }
         }
       });
@@ -353,13 +333,11 @@ export function executeETLPipeline(data, columns, profiles, options) {
     }
   });
 
-  // Step 5: Custom Calculated Columns
   if (options.calculatedColumns && options.calculatedColumns.length > 0) {
     options.calculatedColumns.forEach(calc => {
       if (calc.newCol && calc.formula) {
         cleanedData.forEach(r => {
           try {
-            // Evaluates simple formula e.g. "quantity * unit_price"
             let expression = calc.formula;
             columns.forEach(c => {
               const regex = new RegExp(`\\b${c}\\b`, 'g');
@@ -376,7 +354,6 @@ export function executeETLPipeline(data, columns, profiles, options) {
     });
   }
 
-  // Re-calculate updated profiles & quality score for cleaned dataset
   const updatedColumns = Object.keys(cleanedData[0] || {});
   const updatedProfiles = inferColumnTypes(cleanedData, updatedColumns);
   const updatedQuality = analyzeDataQuality(cleanedData, updatedColumns, updatedProfiles);
@@ -391,8 +368,145 @@ export function executeETLPipeline(data, columns, profiles, options) {
 }
 
 /**
- * Generates Star Schema (Fact & Dimension tables) from cleaned flat dataset
+ * Calculates Deep Historical Trend Analytics (MoM Growth %, Moving Averages, Seasonality)
  */
+export function calculateHistoricalTrends(data, dateCol, valCol) {
+  if (!data || data.length < 2 || !dateCol || !valCol) return null;
+
+  // Chronologically sort data
+  const chronData = data
+    .map(r => ({
+      date: new Date(r[dateCol]),
+      dateStr: String(r[dateCol] || r.month_name || r.year || ''),
+      val: Number(r[valCol]) || 0
+    }))
+    .filter(r => !isNaN(r.date.getTime()) || r.dateStr !== '')
+    .sort((a, b) => a.date - b.date);
+
+  if (chronData.length < 2) return null;
+
+  const rawValues = chronData.map(r => r.val);
+
+  // 1. Simple Moving Averages (SMA-3 and SMA-6)
+  const sma3 = [];
+  const sma6 = [];
+
+  for (let i = 0; i < rawValues.length; i++) {
+    const window3 = rawValues.slice(Math.max(0, i - 2), i + 1);
+    sma3.push(Number(stats.mean(window3).toFixed(2)));
+
+    const window6 = rawValues.slice(Math.max(0, i - 5), i + 1);
+    sma6.push(Number(stats.mean(window6).toFixed(2)));
+  }
+
+  // 2. Month-over-Month (MoM %) Growth Rates
+  const momGrowth = chronData.map((r, i) => {
+    if (i === 0) return 0;
+    const prevVal = chronData[i - 1].val;
+    if (prevVal === 0) return 0;
+    const pctChange = ((r.val - prevVal) / Math.abs(prevVal)) * 100;
+    return Number(pctChange.toFixed(1));
+  });
+
+  // 3. Peak Growth Surge & Dip Detection
+  const maxGrowthIdx = momGrowth.indexOf(Math.max(...momGrowth.slice(1)));
+  const minGrowthIdx = momGrowth.indexOf(Math.min(...momGrowth.slice(1)));
+
+  // 4. Overall Compound Growth & Momentum Direction
+  const startVal = chronData[0].val;
+  const endVal = chronData[chronData.length - 1].val;
+  const totalGrowthPct = startVal !== 0 ? ((endVal - startVal) / Math.abs(startVal)) * 100 : 0;
+  const momentum = totalGrowthPct > 15 ? 'Bullish Upward' : totalGrowthPct < -15 ? 'Bearish Downward' : 'Stable';
+
+  return {
+    labels: chronData.map(r => r.dateStr),
+    rawValues,
+    sma3,
+    sma6,
+    momGrowth,
+    summary: {
+      totalGrowthPct: Number(totalGrowthPct.toFixed(1)),
+      momentum,
+      highestGrowthPeriod: chronData[maxGrowthIdx]?.dateStr,
+      highestGrowthPct: momGrowth[maxGrowthIdx],
+      lowestGrowthPeriod: chronData[minGrowthIdx]?.dateStr,
+      lowestGrowthPct: momGrowth[minGrowthIdx]
+    }
+  };
+}
+
+/**
+ * Computes Pareto 80/20 Distribution (Top 20% Drivers contributing to 80% outcome)
+ */
+export function computeParetoDistribution(data, categoryCol, valCol) {
+  if (!data || data.length === 0 || !categoryCol || !valCol) return null;
+
+  const grouped = {};
+  data.forEach(r => {
+    const cat = String(r[categoryCol] ?? 'Other');
+    const val = Number(r[valCol]) || 0;
+    grouped[cat] = (grouped[cat] || 0) + val;
+  });
+
+  const sortedCategories = Object.entries(grouped)
+    .map(([cat, val]) => ({ category: cat, value: val }))
+    .sort((a, b) => b.value - a.value);
+
+  const totalSum = sortedCategories.reduce((acc, c) => acc + c.value, 0);
+  if (totalSum === 0) return null;
+
+  let cumulativeSum = 0;
+  const paretoData = sortedCategories.map(c => {
+    cumulativeSum += c.value;
+    const cumulativePct = (cumulativeSum / totalSum) * 100;
+    return {
+      category: c.category,
+      value: c.value,
+      cumulativePct: Number(cumulativePct.toFixed(1))
+    };
+  });
+
+  // Find 80% threshold count
+  const top20Idx = paretoData.findIndex(p => p.cumulativePct >= 80);
+  const vitalFewCount = top20Idx >= 0 ? top20Idx + 1 : paretoData.length;
+  const vitalFewPct = Math.round((vitalFewCount / paretoData.length) * 100);
+
+  return {
+    items: paretoData.slice(0, 15), // Top 15 categories
+    vitalFewCount,
+    totalCategories: paretoData.length,
+    vitalFewPct
+  };
+}
+
+/**
+ * Computes Correlation Heatmap Matrix for numeric features
+ */
+export function computeCorrelationMatrix(data, numericCols) {
+  if (!data || data.length === 0 || !numericCols || numericCols.length < 2) return null;
+
+  const matrix = {};
+
+  numericCols.forEach(colA => {
+    matrix[colA] = {};
+    const valsA = data.map(r => Number(r[colA])).filter(v => !isNaN(v));
+
+    numericCols.forEach(colB => {
+      const valsB = data.map(r => Number(r[colB])).filter(v => !isNaN(v));
+      const minLen = Math.min(valsA.length, valsB.length);
+
+      if (minLen >= 3) {
+        const corr = stats.sampleCorrelation(valsA.slice(0, minLen), valsB.slice(0, minLen));
+        matrix[colA][colB] = isNaN(corr) ? 0 : Number(corr.toFixed(2));
+      } else {
+        matrix[colA][colB] = 0;
+      }
+    });
+  });
+
+  return matrix;
+}
+
 export function buildStarSchema(data, columns, profiles) {
   const dimensions = {};
   const factTable = [];
@@ -401,7 +515,6 @@ export function buildStarSchema(data, columns, profiles) {
   const numericCols = columns.filter(c => profiles[c].type === 'numeric');
   const dateCols = columns.filter(c => profiles[c].type === 'datetime');
 
-  // Build Dimension tables (e.g. dim_customer, dim_product, dim_date)
   categoricalCols.forEach(col => {
     const dimName = `dim_${col.replace(/_id$/i, '')}`;
     const uniqueVals = Array.from(new Set(data.map(r => r[col]).filter(isPresent)));
@@ -412,11 +525,9 @@ export function buildStarSchema(data, columns, profiles) {
     }));
   });
 
-  // Build Fact Table
   data.forEach((row, idx) => {
     const factRow = { fact_id: idx + 1 };
     
-    // Add Foreign Keys to Dim Tables
     categoricalCols.forEach(col => {
       const dimName = `dim_${col.replace(/_id$/i, '')}`;
       const dimKey = `${col.replace(/_id$/i, '')}_key`;
@@ -425,7 +536,6 @@ export function buildStarSchema(data, columns, profiles) {
       factRow[dimKey] = match ? match[dimKey] : null;
     });
 
-    // Add Metrics & Dates
     numericCols.forEach(c => factRow[c] = row[c]);
     dateCols.forEach(c => factRow[c] = row[c]);
 
@@ -438,7 +548,6 @@ export function buildStarSchema(data, columns, profiles) {
   };
 }
 
-// Helpers
 function isPresent(val) {
   return val !== null && val !== undefined && val !== '' && val !== 'NaN' && val !== 'null';
 }

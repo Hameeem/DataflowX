@@ -8,7 +8,6 @@ export function trainPredictiveModel(data, targetCol, featureCols, modelType = '
     throw new Error('Please select a target variable and at least one feature column.');
   }
 
-  // Filter out rows where target or feature values are missing
   const cleanDataset = data.filter(row => {
     if (row[targetCol] === null || row[targetCol] === undefined || row[targetCol] === '') return false;
     return featureCols.every(col => row[col] !== null && row[col] !== undefined && row[col] !== '');
@@ -18,7 +17,6 @@ export function trainPredictiveModel(data, targetCol, featureCols, modelType = '
     throw new Error(`Insufficient data for machine learning model training (${cleanDataset.length} valid rows found, minimum 5 required).`);
   }
 
-  // Detect task type: Regression (numeric target) or Classification (categorical target)
   const targetValues = cleanDataset.map(r => r[targetCol]);
   const isNumericTarget = targetValues.every(v => typeof v === 'number' || (!isNaN(Number(v)) && String(v).trim() !== ''));
 
@@ -36,16 +34,13 @@ export function trainPredictiveModel(data, targetCol, featureCols, modelType = '
  * Multiple Linear Regression Engine
  */
 function trainRegressionModel(data, targetCol, featureCols) {
-  // Convert categorical features into numeric one-hot encoding if needed
   const processedData = prepareFeatureMatrix(data, featureCols);
   const X = processedData.matrix;
   const featureNames = processedData.featureNames;
   const y = data.map(r => Number(r[targetCol]));
 
-  // Add intercept column (1s) to X
   const X_with_intercept = X.map(row => [1, ...row]);
 
-  // Compute Linear Regression parameters via Normal Equation: beta = (X^T * X)^-1 * X^T * y
   let beta;
   try {
     const XT = transposeMatrix(X_with_intercept);
@@ -54,11 +49,9 @@ function trainRegressionModel(data, targetCol, featureCols) {
     const XTy = multiplyMatrixVector(XT, y);
     beta = multiplyVector(XTX_inv, XTy);
   } catch (err) {
-    // Fallback: simple univariate regressions combined if matrix singular
     beta = univariateRegressionFallback(X_with_intercept, y);
   }
 
-  // Generate Predictions & Metrics
   const predictions = [];
   let ssRes = 0;
   let ssTot = 0;
@@ -84,7 +77,6 @@ function trainRegressionModel(data, targetCol, featureCols) {
   const mae = stats.mean(absErrors);
   const rmse = Math.sqrt(stats.mean(squaredErrors));
 
-  // Feature Importance calculation (based on normalized beta weights)
   const weights = beta.slice(1);
   const totalWeight = weights.reduce((acc, w) => acc + Math.abs(w), 0) || 1;
   const featureImportance = featureNames.map((name, i) => ({
@@ -106,7 +98,7 @@ function trainRegressionModel(data, targetCol, featureCols) {
       sampleCount: data.length
     },
     featureImportance,
-    predictions: predictions.slice(0, 50), // Sample for visual scatter
+    predictions: predictions.slice(0, 50),
     predict: (inputObj) => {
       const inputVector = featureNames.map(fName => Number(inputObj[fName]) || 0);
       const rowX = [1, ...inputVector];
@@ -129,7 +121,6 @@ function trainClassificationModel(data, targetCol, featureCols) {
   
   const yBinary = rawY.map(v => (v === positiveClass ? 1 : 0));
   
-  // Fit Logistic Classifier weights via Gradient Descent
   const numFeatures = featureNames.length;
   let weights = new Array(numFeatures).fill(0);
   let bias = 0;
@@ -149,7 +140,6 @@ function trainClassificationModel(data, targetCol, featureCols) {
     }
   }
 
-  // Evaluate Model
   let truePos = 0, falsePos = 0, trueNeg = 0, falseNeg = 0;
   const predictions = [];
 
@@ -211,6 +201,68 @@ function trainClassificationModel(data, targetCol, featureCols) {
 }
 
 /**
+ * Prophet-Style Time-Series Decomposition (Trend + Seasonality + Noise)
+ */
+export function decomposeTimeSeries(data, dateCol, valueCol) {
+  if (!data || data.length < 6 || !dateCol || !valueCol) return null;
+
+  const timeData = data
+    .map(r => ({ dateStr: String(r[dateCol] || r.month_name || ''), val: Number(r[valueCol]) || 0 }))
+    .filter(r => r.dateStr !== '' && !isNaN(r.val));
+
+  if (timeData.length < 6) return null;
+
+  const rawValues = timeData.map(r => r.val);
+
+  // 1. Calculate Linear Trend Line via Simple Regression
+  const xIndices = rawValues.map((_, i) => i + 1);
+  const xMean = stats.mean(xIndices);
+  const yMean = stats.mean(rawValues);
+
+  let num = 0, den = 0;
+  xIndices.forEach((x, i) => {
+    num += (x - xMean) * (rawValues[i] - yMean);
+    den += Math.pow(x - xMean, 2);
+  });
+
+  const slope = den !== 0 ? num / den : 0;
+  const intercept = yMean - slope * xMean;
+
+  const trendLine = xIndices.map(x => Number((slope * x + intercept).toFixed(2)));
+
+  // 2. Detrended values (Seasonal + Residual)
+  const detrended = rawValues.map((y, i) => y - trendLine[i]);
+
+  // 3. Estimate Seasonality (Periodicity assumption 4/12)
+  const period = Math.min(12, Math.max(3, Math.floor(rawValues.length / 2)));
+  const seasonalPattern = new Array(period).fill(0);
+  const counts = new Array(period).fill(0);
+
+  detrended.forEach((val, i) => {
+    const idx = i % period;
+    seasonalPattern[idx] += val;
+    counts[idx]++;
+  });
+
+  const seasonalComponent = detrended.map((_, i) => {
+    const idx = i % period;
+    const avg = counts[idx] > 0 ? seasonalPattern[idx] / counts[idx] : 0;
+    return Number(avg.toFixed(2));
+  });
+
+  // 4. Residual Noise (Actual - Trend - Seasonal)
+  const residualNoise = rawValues.map((y, i) => Number((y - trendLine[i] - seasonalComponent[i]).toFixed(2)));
+
+  return {
+    labels: timeData.map(r => r.dateStr),
+    actual: rawValues,
+    trendLine,
+    seasonalComponent,
+    residualNoise
+  };
+}
+
+/**
  * K-Means Clustering Algorithm for Unsupervised Customer & Data Segmentation
  */
 export function runKMeansClustering(data, featureCols, k = 3) {
@@ -218,10 +270,8 @@ export function runKMeansClustering(data, featureCols, k = 3) {
     return null;
   }
 
-  // Extract numerical points
   const points = data.map(r => featureCols.map(c => Number(r[c]) || 0));
   
-  // Normalize features (Min-Max scaling)
   const minMax = featureCols.map((_, colIdx) => {
     const vals = points.map(p => p[colIdx]);
     return { min: Math.min(...vals), max: Math.max(...vals) };
@@ -232,7 +282,6 @@ export function runKMeansClustering(data, featureCols, k = 3) {
     return range === 0 ? 0 : (val - minMax[idx].min) / range;
   }));
 
-  // Initialize k centroids randomly
   let centroids = normalizedPoints.slice(0, Math.min(k, normalizedPoints.length));
   let assignments = new Array(data.length).fill(0);
   let iterations = 0;
@@ -242,7 +291,6 @@ export function runKMeansClustering(data, featureCols, k = 3) {
     changed = false;
     iterations++;
 
-    // Assign points to nearest centroid
     normalizedPoints.forEach((point, i) => {
       let minDist = Infinity;
       let nearestCluster = 0;
@@ -261,7 +309,6 @@ export function runKMeansClustering(data, featureCols, k = 3) {
       }
     });
 
-    // Update centroids
     const newCentroids = Array.from({ length: k }, () => new Array(featureCols.length).fill(0));
     const counts = new Array(k).fill(0);
 
@@ -279,7 +326,6 @@ export function runKMeansClustering(data, featureCols, k = 3) {
     });
   }
 
-  // Denormalize centroids for display
   const displayCentroids = centroids.map(c => c.map((val, fIdx) => {
     return Number((val * (minMax[fIdx].max - minMax[fIdx].min) + minMax[fIdx].min).toFixed(2));
   }));
@@ -310,7 +356,6 @@ export function runKMeansClustering(data, featureCols, k = 3) {
 export function generateTimeSeriesForecast(data, dateCol, valueCol, periodsAhead = 6) {
   if (!dateCol || !valueCol || !data || data.length < 3) return null;
 
-  // Sort data chronologically
   const timeData = data
     .map(r => ({ date: new Date(r[dateCol]), val: Number(r[valueCol]) }))
     .filter(r => !isNaN(r.date.getTime()) && !isNaN(r.val))
@@ -338,13 +383,12 @@ export function generateTimeSeriesForecast(data, dateCol, valueCol, periodsAhead
     });
   }
 
-  // Generate Future Forecasts
   const lastDate = timeData[timeData.length - 1].date;
   const forecasts = [];
 
   for (let h = 1; h <= periodsAhead; h++) {
     const futureDate = new Date(lastDate);
-    futureDate.setDate(futureDate.getDate() + h * 30); // Monthly projection
+    futureDate.setDate(futureDate.getDate() + h * 30);
     const futureVal = level + h * trend;
 
     forecasts.push({
@@ -361,12 +405,10 @@ export function generateTimeSeriesForecast(data, dateCol, valueCol, periodsAhead
   };
 }
 
-// Matrix & Vector Helpers
 function prepareFeatureMatrix(data, featureCols) {
   const featureNames = [];
   const matrix = [];
 
-  // Determine feature types
   const colTypes = {};
   featureCols.forEach(col => {
     const sample = data.find(r => r[col] !== null && r[col] !== undefined)?.[col];
@@ -377,7 +419,6 @@ function prepareFeatureMatrix(data, featureCols) {
     if (colTypes[col] === 'num') {
       featureNames.push(col);
     } else {
-      // One-hot encode categorical feature values
       const uniqueVals = Array.from(new Set(data.map(r => String(r[col]))));
       uniqueVals.slice(0, 5).forEach(val => {
         featureNames.push(`${col}_${val}`);
@@ -437,12 +478,10 @@ function multiplyVector(A, v) {
 
 function invertMatrix(M) {
   const n = M.length;
-  // Create identity matrix
   const I = Array.from({ length: n }, (_, i) => 
     Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))
   );
 
-  // Copy matrix
   const A = M.map(row => [...row]);
 
   for (let i = 0; i < n; i++) {
